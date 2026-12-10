@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const vendaService = require('../services/vendaService');
 const { autenticar } = require('../middleware/auth');
+const { vendasTotal } = require('../observability/metrics');
 
 router.use(autenticar);
 
@@ -28,6 +29,7 @@ router.post('/', async (req, res) => {
       id_cliente: req.body.id_cliente,
       itens: req.body.itens,
     });
+    vendasTotal.inc();
     res.status(201).json(venda);
   } catch (err) {
     res.status(err.status || 500).json({ erro: err.message || 'Erro interno' });

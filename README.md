@@ -325,3 +325,48 @@ Projeto desenvolvido como requisito da disciplina de **Desenvolvimento Web**, co
 # Licença
 
 Projeto desenvolvido exclusivamente para fins acadêmicos.
+
+---
+
+# DevSecOps e Observabilidade
+
+## Pipeline de CI/CD (`.github/workflows/ci.yml`)
+
+| Etapa | Ferramenta | Falha o build quando |
+|---|---|---|
+| Testes + cobertura | Jest | algum teste falha |
+| SAST | CodeQL (JS e Python, `security-extended`) | aparecem alertas (aba Security) |
+| SAST | SonarQube/SonarCloud (opcional, requer `SONAR_TOKEN`) | o Quality Gate falha |
+| Dependências | `npm audit` + Trivy fs | vulnerabilidade HIGH/CRITICAL |
+| Segredos e IaC | Trivy (`secret`, `misconfig`) | segredo ou má configuração HIGH/CRITICAL |
+| Imagens | Trivy image (backend e frontend) | vulnerabilidade HIGH/CRITICAL com correção disponível |
+
+Configuração do Sonar: crie o projeto, ajuste `sonar.projectKey` e `sonar.organization` em `sonar-project.properties`, adicione o secret `SONAR_TOKEN` (e, para SonarQube self-hosted, a variável `SONAR_HOST_URL`).
+
+O Trivy é instalado por `.github/scripts/install-trivy.sh` com versão e SHA-256 fixos. Em março/2026 a `trivy-action` e o Trivy v0.69.4 foram comprometidos (GHSA-69fq-xp46-6x23), por isso a action não é usada. Todas as demais actions estão fixadas por SHA, e o Dependabot propõe as atualizações.
+
+## Observabilidade
+
+```bash
+cp .env.example .env      # troque as senhas
+docker compose up -d --build
+```
+
+| Serviço | URL |
+|---|---|
+| Painel (Streamlit) | http://localhost:8501 |
+| API | http://localhost:3000 (`/health`, `/metrics`) |
+| Grafana | http://localhost:3001 (usuário `admin`, senha `GRAFANA_PASSWORD`) |
+| Prometheus | http://localhost:9090 |
+
+- **Métricas**: o backend expõe `/metrics` (prom-client): latência (histograma), requisições por rota e status, métricas do processo Node, logins e vendas. O cAdvisor fornece CPU, memória e rede dos contêineres.
+- **Logs**: o backend escreve JSON no stdout (pino); Promtail coleta e envia ao Loki.
+- **Dashboard** "D.R.E.S.S - Observabilidade" (provisionado automaticamente): latência p50/p95/p99, taxa de erros, tráfego, CPU/memória e logs.
+
+## Correções de segurança feitas no código
+
+- `POST /auth/registrar` era público e permitia criar usuários ADMIN; agora exige token de ADMIN.
+- Segredo JWT centralizado em `config/jwt.js`; em produção a aplicação não sobe sem `JWT_SECRET`.
+- Senha inicial do admin configurável por `ADMIN_PASSWORD`.
+- Dependências atualizadas (`npm audit fix`): removidas vulnerabilidades críticas e altas.
+- Arquivo `.env` removido do projeto (continha o `JWT_SECRET`) e adicionado ao `.gitignore`.

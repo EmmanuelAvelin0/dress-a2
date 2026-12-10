@@ -67,7 +67,7 @@ async function ensureAdminUser() {
   );
 
   if (usuarios.length === 0) {
-    const senhaHash = await bcrypt.hash('123456', 10);
+    const senhaHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || '123456', 10);
 
     await db.query(
       'INSERT INTO usuarios (username, senha, perfil, is_active) VALUES (?, ?, ?, ?)',
