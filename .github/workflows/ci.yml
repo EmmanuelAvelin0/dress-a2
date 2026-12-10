@@ -107,7 +107,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
         working-directory: ${{ env.BACKEND_DIR }}
       - name: Instalar Trivy
-        run: .github/scripts/install-trivy.sh
+        run: bash .github/scripts/install-trivy.sh
       - name: Trivy fs (relatório SARIF)
         run: >
           trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL
@@ -141,7 +141,7 @@ jobs:
       - name: Build da imagem
         run: docker build -t dress-${{ matrix.image }}:${{ github.sha }} D.R.E.S.S-main/${{ matrix.image }}
       - name: Instalar Trivy
-        run: .github/scripts/install-trivy.sh
+        run: bash .github/scripts/install-trivy.sh
       - name: Trivy image (relatório SARIF)
         run: >
           trivy image --severity HIGH,CRITICAL --ignore-unfixed
